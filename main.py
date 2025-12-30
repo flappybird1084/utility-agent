@@ -251,6 +251,8 @@ async def chat(request: ChatRequest):
     llm_with_tools = chat_model.bind_tools([DDGS_SEARCH_TOOL])
     messages = _to_langchain_messages(request.messages)
 
+    # Capture RAG context before adding it to messages
+    rag_context = []
     last_user = next(
         (msg for msg in reversed(messages) if isinstance(msg, HumanMessage)), None
     )
@@ -259,6 +261,23 @@ async def chat(request: ChatRequest):
             _build_context_snippet, last_user.content
         )
         if context_snippet:
+            # Extract context information for the response
+            # Parse the context snippet to extract filename and content
+            if "Relevant user-provided context:" in context_snippet:
+                context_parts = context_snippet.split("\n")
+                for part in context_parts:
+                    if part.strip().startswith(tuple(f"{i}." for i in range(1, 10))):
+                        # Format: "1. (filename.txt) content here"
+                        if "(" in part and ")" in part:
+                            filename_start = part.find("(") + 1
+                            filename_end = part.find(")")
+                            filename = part[filename_start:filename_end]
+
+                            content_start = filename_end + 2  # Skip ") "
+                            content = part[content_start:].strip()
+
+                            rag_context.append(ContextInfo(filename=filename, content=content))
+
             messages.append(SystemMessage(content=context_snippet))
 
     # Track sources from tool calls
@@ -321,7 +340,7 @@ async def chat(request: ChatRequest):
                     if url:  # Only add if we have a URL
                         sources.append(SourceInfo(title=title.strip(), url=url.strip(), snippet=snippet.strip()))
 
-    return ChatResponse(reply=ai_message.content, sources=sources)
+    return ChatResponse(reply=ai_message.content, sources=sources, context=rag_context)
 
 
 def main():

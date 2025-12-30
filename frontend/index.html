@@ -304,6 +304,57 @@
             font-size: 0.9rem;
             line-height: 1.4;
         }
+
+        .context-container {
+            margin-top: 1rem;
+            padding-top: 0.75rem;
+            border-top: 1px dashed #e2e8f0;
+        }
+
+        .context-toggle {
+            display: inline-block;
+            background: #d1fae5;
+            border: none;
+            border-radius: 8px;
+            padding: 0.4rem 0.8rem;
+            font-size: 0.85rem;
+            cursor: pointer;
+            margin-top: 0.5rem;
+        }
+
+        .context-toggle:hover {
+            background: #a7f3d0;
+        }
+
+        .context-list {
+            margin-top: 0.75rem;
+            display: none;
+        }
+
+        .context-list.expanded {
+            display: block;
+        }
+
+        .context-item {
+            padding: 0.75rem;
+            border: 1px solid #a7f3d0;
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+            background: #ecfdf5;
+        }
+
+        .context-filename {
+            font-weight: 600;
+            color: #065f46;
+            margin-bottom: 0.25rem;
+        }
+
+        .context-content {
+            color: #115e59;
+            font-size: 0.9rem;
+            line-height: 1.4;
+            white-space: pre-wrap;
+        }
         .composer {
             padding: 1.5rem 2rem 2rem;
             border-top: 1px solid #e2e8f0;
@@ -618,47 +669,88 @@
                 const bubble = document.createElement("div");
                 bubble.className = `message ${entry.role}`;
 
-                if (entry.role === 'assistant' && entry.sources && entry.sources.length > 0) {
-                    // For assistant messages with sources, create content with expandable sources
+                if (entry.role === 'assistant') {
+                    // For assistant messages, create content with expandable sources and context
                     bubble.innerHTML = entry.content;
 
-                    // Add sources container
-                    const sourcesContainer = document.createElement("div");
-                    sourcesContainer.className = "sources-container";
+                    // Add sources container if sources exist
+                    if (entry.sources && entry.sources.length > 0) {
+                        const sourcesContainer = document.createElement("div");
+                        sourcesContainer.className = "sources-container";
 
-                    // Add toggle button
-                    const toggleButton = document.createElement("button");
-                    toggleButton.className = "sources-toggle";
-                    toggleButton.textContent = `Sources (${entry.sources.length})`;
-                    toggleButton.type = "button";
+                        // Add sources toggle button
+                        const sourcesToggleButton = document.createElement("button");
+                        sourcesToggleButton.className = "sources-toggle";
+                        sourcesToggleButton.textContent = `Sources (${entry.sources.length})`;
+                        sourcesToggleButton.type = "button";
 
-                    // Add sources list (initially hidden)
-                    const sourcesList = document.createElement("div");
-                    sourcesList.className = "sources-list";
+                        // Add sources list (initially hidden)
+                        const sourcesList = document.createElement("div");
+                        sourcesList.className = "sources-list";
 
-                    // Populate sources
-                    entry.sources.forEach(source => {
-                        const sourceItem = document.createElement("div");
-                        sourceItem.className = "source-item";
-                        sourceItem.innerHTML = `
-                            <div class="source-title">${source.title}</div>
-                            <a href="${source.url}" target="_blank" class="source-url">${source.url}</a>
-                            <div class="source-snippet">${source.snippet}</div>
-                        `;
-                        sourcesList.appendChild(sourceItem);
-                    });
+                        // Populate sources
+                        entry.sources.forEach(source => {
+                            const sourceItem = document.createElement("div");
+                            sourceItem.className = "source-item";
+                            sourceItem.innerHTML = `
+                                <div class="source-title">${source.title}</div>
+                                <a href="${source.url}" target="_blank" class="source-url">${source.url}</a>
+                                <div class="source-snippet">${source.snippet}</div>
+                            `;
+                            sourcesList.appendChild(sourceItem);
+                        });
 
-                    // Add click handler to toggle sources
-                    toggleButton.addEventListener("click", () => {
-                        sourcesList.classList.toggle("expanded");
-                        toggleButton.textContent = sourcesList.classList.contains("expanded")
-                            ? `Hide Sources (${entry.sources.length})`
-                            : `Sources (${entry.sources.length})`;
-                    });
+                        // Add click handler to toggle sources
+                        sourcesToggleButton.addEventListener("click", () => {
+                            sourcesList.classList.toggle("expanded");
+                            sourcesToggleButton.textContent = sourcesList.classList.contains("expanded")
+                                ? `Hide Sources (${entry.sources.length})`
+                                : `Sources (${entry.sources.length})`;
+                        });
 
-                    sourcesContainer.appendChild(toggleButton);
-                    sourcesContainer.appendChild(sourcesList);
-                    bubble.appendChild(sourcesContainer);
+                        sourcesContainer.appendChild(sourcesToggleButton);
+                        sourcesContainer.appendChild(sourcesList);
+                        bubble.appendChild(sourcesContainer);
+                    }
+
+                    // Add context container if context exists
+                    if (entry.context && entry.context.length > 0) {
+                        const contextContainer = document.createElement("div");
+                        contextContainer.className = "context-container";
+
+                        // Add context toggle button
+                        const contextToggleButton = document.createElement("button");
+                        contextToggleButton.className = "context-toggle";
+                        contextToggleButton.textContent = `RAG Context (${entry.context.length})`;
+                        contextToggleButton.type = "button";
+
+                        // Add context list (initially hidden)
+                        const contextList = document.createElement("div");
+                        contextList.className = "context-list";
+
+                        // Populate context
+                        entry.context.forEach(context => {
+                            const contextItem = document.createElement("div");
+                            contextItem.className = "context-item";
+                            contextItem.innerHTML = `
+                                <div class="context-filename">${context.filename}</div>
+                                <div class="context-content">${context.content}</div>
+                            `;
+                            contextList.appendChild(contextItem);
+                        });
+
+                        // Add click handler to toggle context
+                        contextToggleButton.addEventListener("click", () => {
+                            contextList.classList.toggle("expanded");
+                            contextToggleButton.textContent = contextList.classList.contains("expanded")
+                                ? `Hide RAG Context (${entry.context.length})`
+                                : `RAG Context (${entry.context.length})`;
+                        });
+
+                        contextContainer.appendChild(contextToggleButton);
+                        contextContainer.appendChild(contextList);
+                        bubble.appendChild(contextContainer);
+                    }
                 } else {
                     // For regular messages, just set the text content
                     bubble.textContent = entry.content;
@@ -744,7 +836,8 @@
                 conversation.messages.push({
                     role: "assistant",
                     content: data.reply,
-                    sources: data.sources || []
+                    sources: data.sources || [],
+                    context: data.context || []
                 });
                 renderAll();
                 setStatus("Ready");
