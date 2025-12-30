@@ -57,7 +57,7 @@ class ChatRequest(BaseModel):
         default=3, ge=1, le=10, description="Number of RAG context results to retrieve"
     )
     web_search_results: int = Field(
-        default=4, ge=1, le=10, description="Number of web search results to retrieve"
+        default=4, ge=1, le=30, description="Number of web search results to retrieve"
     )
 
 
@@ -266,7 +266,7 @@ async def chat(request: ChatRequest):
         def search_tool(query: str, max_results: int = 4) -> str:
             """Use DuckDuckGo to fetch up-to-date web results. Provide a detailed query."""
             # Use the request's web_search_results value
-            actual_max_results = max(1, min(int(web_search_results), 10))
+            actual_max_results = max(1, min(int(web_search_results), 30))
             rows = _run_ddgs_search(
                 query=query, max_results=actual_max_results, region="wt-wt"
             )
@@ -305,7 +305,7 @@ async def chat(request: ChatRequest):
             if "Relevant user-provided context:" in context_snippet:
                 context_parts = context_snippet.split("\n")
                 for part in context_parts:
-                    if part.strip().startswith(tuple(f"{i}." for i in range(1, 10))):
+                    if part.strip().startswith(tuple(f"{i}." for i in range(1, 31))):
                         # Format: "1. (filename.txt) content here"
                         if "(" in part and ")" in part:
                             filename_start = part.find("(") + 1
@@ -357,9 +357,7 @@ async def chat(request: ChatRequest):
         # Parse the result to extract source information
         lines = result.split("\n\n")
         for line in lines:
-            if line.strip().startswith(
-                ("1.", "2.", "3.", "4.", "5.", "6.", "7.", "8.", "9.", "10.")
-            ):
+            if line.strip().startswith(tuple(f"{i}." for i in range(1, 31))):
                 # Extract title, URL, and snippet from the result format
                 parts = line.split("\n")
                 if len(parts) >= 3:
