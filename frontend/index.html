@@ -243,6 +243,67 @@
             background: #ffffff;
             border: 1px solid #e2e8f0;
         }
+
+        .sources-container {
+            margin-top: 1rem;
+            padding-top: 0.75rem;
+            border-top: 1px dashed #e2e8f0;
+        }
+
+        .sources-toggle {
+            display: inline-block;
+            background: #f3f4f6;
+            border: none;
+            border-radius: 8px;
+            padding: 0.4rem 0.8rem;
+            font-size: 0.85rem;
+            cursor: pointer;
+            margin-top: 0.5rem;
+        }
+
+        .sources-toggle:hover {
+            background: #e5e7eb;
+        }
+
+        .sources-list {
+            margin-top: 0.75rem;
+            display: none;
+        }
+
+        .sources-list.expanded {
+            display: block;
+        }
+
+        .source-item {
+            padding: 0.75rem;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+            background: #f9fafb;
+        }
+
+        .source-title {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .source-url {
+            color: #3b82f6;
+            text-decoration: none;
+            font-size: 0.9rem;
+            display: block;
+            margin-bottom: 0.25rem;
+        }
+
+        .source-url:hover {
+            text-decoration: underline;
+        }
+
+        .source-snippet {
+            color: #6b7280;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
         .composer {
             padding: 1.5rem 2rem 2rem;
             border-top: 1px solid #e2e8f0;
@@ -556,7 +617,53 @@
             conversation.messages.forEach((entry) => {
                 const bubble = document.createElement("div");
                 bubble.className = `message ${entry.role}`;
-                bubble.textContent = entry.content;
+
+                if (entry.role === 'assistant' && entry.sources && entry.sources.length > 0) {
+                    // For assistant messages with sources, create content with expandable sources
+                    bubble.innerHTML = entry.content;
+
+                    // Add sources container
+                    const sourcesContainer = document.createElement("div");
+                    sourcesContainer.className = "sources-container";
+
+                    // Add toggle button
+                    const toggleButton = document.createElement("button");
+                    toggleButton.className = "sources-toggle";
+                    toggleButton.textContent = `Sources (${entry.sources.length})`;
+                    toggleButton.type = "button";
+
+                    // Add sources list (initially hidden)
+                    const sourcesList = document.createElement("div");
+                    sourcesList.className = "sources-list";
+
+                    // Populate sources
+                    entry.sources.forEach(source => {
+                        const sourceItem = document.createElement("div");
+                        sourceItem.className = "source-item";
+                        sourceItem.innerHTML = `
+                            <div class="source-title">${source.title}</div>
+                            <a href="${source.url}" target="_blank" class="source-url">${source.url}</a>
+                            <div class="source-snippet">${source.snippet}</div>
+                        `;
+                        sourcesList.appendChild(sourceItem);
+                    });
+
+                    // Add click handler to toggle sources
+                    toggleButton.addEventListener("click", () => {
+                        sourcesList.classList.toggle("expanded");
+                        toggleButton.textContent = sourcesList.classList.contains("expanded")
+                            ? `Hide Sources (${entry.sources.length})`
+                            : `Sources (${entry.sources.length})`;
+                    });
+
+                    sourcesContainer.appendChild(toggleButton);
+                    sourcesContainer.appendChild(sourcesList);
+                    bubble.appendChild(sourcesContainer);
+                } else {
+                    // For regular messages, just set the text content
+                    bubble.textContent = entry.content;
+                }
+
                 messagesEl.appendChild(bubble);
             });
             messagesEl.scrollTop = messagesEl.scrollHeight;
@@ -634,7 +741,11 @@
             try {
                 const payload = buildPayload(conversation);
                 const data = await postChat(payload);
-                conversation.messages.push({ role: "assistant", content: data.reply });
+                conversation.messages.push({
+                    role: "assistant",
+                    content: data.reply,
+                    sources: data.sources || []
+                });
                 renderAll();
                 setStatus("Ready");
             } catch (error) {

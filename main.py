@@ -54,8 +54,21 @@ class ChatRequest(BaseModel):
     )
 
 
+class SourceInfo(BaseModel):
+    title: str
+    url: str
+    snippet: str
+
+
+class ContextInfo(BaseModel):
+    filename: str
+    content: str
+
+
 class ChatResponse(BaseModel):
     reply: str
+    sources: list[SourceInfo] = Field(default_factory=list)
+    context: list[ContextInfo] = Field(default_factory=list)
 
 
 class ContextResponse(BaseModel):
@@ -248,6 +261,9 @@ async def chat(request: ChatRequest):
         if context_snippet:
             messages.append(SystemMessage(content=context_snippet))
 
+    # Track sources from tool calls
+    all_tool_results = []
+
     try:
         ai_message = await llm_with_tools.ainvoke(messages)
         tool_runs = 0
@@ -264,6 +280,11 @@ async def chat(request: ChatRequest):
 
                 tool_args = call.get("args", {})
                 tool_result = await asyncio.to_thread(tool.invoke, tool_args)
+
+                # Extract source information if this is a DDGS search
+                if tool.name == DDGS_SEARCH_TOOL.name:
+                    all_tool_results.append(tool_result)
+
                 tool_messages.append(
                     ToolMessage(content=str(tool_result), tool_call_id=call["id"])
                 )
@@ -275,7 +296,32 @@ async def chat(request: ChatRequest):
     except Exception as exc:  # pragma: no cover - surfaces upstream errors
         raise HTTPException(status_code=502, detail=str(exc)) from exc
 
-    return ChatResponse(reply=ai_message.content)
+    # Extract sources from tool results
+    sources = []
+    for result in all_tool_results:
+        # Parse the result to extract source information
+        lines = result.split('\n\n')
+        for line in lines:
+            if line.strip().startswith(('1.', '2.', '3.', '4.', '5.', '6.', '7.', '8.')):
+                # Extract title, URL, and snippet from the result format
+                parts = line.split('\n')
+                if len(parts) >= 3:
+                    # Format: "1. Title\nURL: http://example.com\nSummary: Some text"
+                    title_part = parts[0]
+                    url_part = parts[1] if parts[1].startswith('URL:') else None
+                    snippet_part = parts[2] if len(parts) > 2 and parts[2].startswith('Summary:') else None
+
+                    # Extract just the title without the number
+                    title = title_part.split('. ', 1)[1] if '. ' in title_part else title_part
+                    # Extract URL without "URL: " prefix
+                    url = url_part.split('URL: ', 1)[1] if url_part and 'URL: ' in url_part else ""
+                    # Extract snippet without "Summary: " prefix
+                    snippet = snippet_part.split('Summary: ', 1)[1] if snippet_part and 'Summary: ' in snippet_part else ""
+
+                    if url:  # Only add if we have a URL
+                        sources.append(SourceInfo(title=title.strip(), url=url.strip(), snippet=snippet.strip()))
+
+    return ChatResponse(reply=ai_message.content, sources=sources)
 
 
 def main():
