@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GPT-5.1 Studio</title>
+    <style>
+        :root {
+            font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+            color: #111827;
+            background: #f5f5f5;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        html, body {
+            height: 100%;
+        }
+        body {
+            margin: 0;
+            height: 100%;
+            background: #f5f5f5;
+            color: #111827;
+            overflow: hidden;
+        }
+        .app-shell {
+            display: flex;
+            height: 100vh;
+        }
+        .sidebar {
+            width: 280px;
+            background: #ffffff;
+            border-right: 1px solid #e5e7eb;
+            display: flex;
+            flex-direction: column;
+            transition: width 0.2s ease;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+        }
+        .sidebar.collapsed {
+            width: 72px;
+        }
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .sidebar h2 {
+            font-size: 1rem;
+            margin: 0;
+            white-space: nowrap;
+        }
+        .toggle-sidebar {
+            border: none;
+            background: #f3f4f6;
+            border-radius: 8px;
+            width: 36px;
+            height: 32px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        .sidebar.collapsed h2,
+        .sidebar.collapsed .new-chat span,
+        .sidebar.collapsed #chat-list span {
+            display: none;
+        }
+        .new-chat,
+        .context-btn {
+            margin: 1rem;
+            padding: 0.85rem 1rem;
+            border: 1px dashed #d1d5db;
+            border-radius: 10px;
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .new-chat:hover,
+        .context-btn:hover {
+            border-color: #94a3b8;
+        }
+        .context-panel {
+            margin: 0 1rem 1rem;
+            padding: 1rem;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            display: none;
+            flex-direction: column;
+            gap: 0.8rem;
+            background: #f9fafb;
+        }
+        .context-panel.open {
+            display: flex;
+        }
+        .context-panel p {
+            margin: 0;
+            color: #6b7280;
+            font-size: 0.9rem;
+        }
+        .context-panel input[type="file"] {
+            border: 1px dashed #cbd5f5;
+            border-radius: 10px;
+            padding: 0.5rem;
+            background: #fff;
+        }
+        .context-panel button {
+            border: none;
+            border-radius: 8px;
+            padding: 0.6rem 1rem;
+            background: #111827;
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .context-status {
+            font-size: 0.85rem;
+            color: #6b7280;
+        }
+        .context-files {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+        .context-files li {
+            font-size: 0.85rem;
+            color: #111827;
+            background: #fff;
+            border-radius: 8px;
+            padding: 0.4rem 0.6rem;
+            border: 1px solid #e5e7eb;
+        }
+        #chat-list {
+            list-style: none;
+            margin: 0;
+            padding: 0 0.5rem 1rem;
+            flex: 1;
+            overflow-y: auto;
+        }
+        .chat-list-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            padding: 0.75rem 0.75rem;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+        .chat-list-item.active {
+            background: #111827;
+            color: #ffffff;
+        }
+        .chat-list-item:hover {
+            background: #e5e7eb;
+        }
+        .chat-meta {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            min-width: 0;
+        }
+        .chat-title {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .delete-chat {
+            border: none;
+            background: transparent;
+            color: inherit;
+            font-size: 1rem;
+            cursor: pointer;
+            opacity: 0.6;
+        }
+        .delete-chat:hover {
+            opacity: 1;
+            color: #dc2626;
+        }
+        .chat-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            background: #f8fafc;
+        }
+        .chat-header {
+            padding: 1.5rem 2rem;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .chat-header h1 {
+            margin: 0;
+            font-size: 1.5rem;
+        }
+        .chat-header p {
+            margin: 0.2rem 0 0;
+            color: #6b7280;
+        }
+        .status-pill {
+            padding: 0.4rem 0.9rem;
+            border-radius: 999px;
+            background: #e5e7eb;
+            font-size: 0.85rem;
+        }
+        .messages {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .placeholder {
+            text-align: center;
+            color: #94a3b8;
+            margin-top: 4rem;
+            line-height: 1.5;
+        }
+        .message {
+            max-width: 70%;
+            padding: 1rem 1.25rem;
+            border-radius: 18px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+        }
+        .message.user {
+            align-self: flex-end;
+            background: #111827;
+            color: #ffffff;
+        }
+        .message.assistant {
+            align-self: flex-start;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+        }
+        .composer {
+            padding: 1.5rem 2rem 2rem;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            position: sticky;
+            bottom: 0;
+            background: #f8fafc;
+        }
+        textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 1rem;
+            border-radius: 16px;
+            border: 1px solid #d1d5db;
+            font-size: 1rem;
+            resize: vertical;
+            background: #ffffff;
+            color: inherit;
+        }
+        textarea:focus {
+            outline: 2px solid #94a3b8;
+        }
+        .composer-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .temp-control {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: #6b7280;
+        }
+        input[type="range"] {
+            width: 200px;
+        }
+        button[type="submit"] {
+            border: none;
+            border-radius: 999px;
+            padding: 0.85rem 2.2rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            background: #111827;
+            color: #ffffff;
+        }
+        button[type="submit"]:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        @media (max-width: 900px) {
+            .app-shell {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid #e5e7eb;
+                height: auto;
+                position: static;
+            }
+            .sidebar.collapsed {
+                width: 100%;
+            }
+            body {
+                overflow: auto;
+            }
+            .chat-panel {
+                height: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>Past chats</h2>
+                <button class="toggle-sidebar" id="toggle-sidebar" aria-label="Collapse sidebar">⟨</button>
+            </div>
+            <button class="new-chat" id="new-chat">
+                <span>＋ New chat</span>
+            </button>
+            <button class="context-btn" id="context-btn">
+                <span>📎 Context</span>
+            </button>
+            <div class="context-panel" id="context-panel">
+                <p>Upload text files to ground GPT-5.1 with your own knowledge.</p>
+                <input type="file" id="context-input" multiple accept=".txt,.md,.mdx,.csv,.json,.py,.js,.ts,.rst,.docx" />
+                <button type="button" id="upload-context">Upload files</button>
+                <div class="context-status" id="context-status">No files uploaded.</div>
+                <ul class="context-files" id="context-files"></ul>
+            </div>
+            <ul id="chat-list"></ul>
+        </aside>
+
+        <main class="chat-panel">
+            <header class="chat-header">
+                <div>
+                    <h1>GPT-5.1 Studio</h1>
+                    <p>LangChain agent with DuckDuckGo search tool</p>
+                </div>
+                <div class="status-pill" id="status">Ready</div>
+            </header>
+
+            <section class="messages" id="messages"></section>
+
+            <form id="chat-form" class="composer">
+                <textarea id="prompt" placeholder="Ask anything..." required></textarea>
+                <div class="composer-footer">
+                    <div class="temp-control">
+                        <label for="temperature">Temperature:</label>
+                        <strong id="temp-value">0.2</strong>
+                        <input type="range" id="temperature" min="0" max="2" step="0.1" value="0.2" />
+                    </div>
+                    <button type="submit">Send</button>
+                </div>
+            </form>
+        </main>
+    </div>
+
+    <script>
+        const STORAGE_KEY = "gpt51-conversations";
+
+        const statusEl = document.getElementById("status");
+        const messagesEl = document.getElementById("messages");
+        const form = document.getElementById("chat-form");
+        const promptEl = document.getElementById("prompt");
+        const temperatureInput = document.getElementById("temperature");
+        const tempValue = document.getElementById("temp-value");
+        const sidebar = document.getElementById("sidebar");
+        const toggleSidebarBtn = document.getElementById("toggle-sidebar");
+        const newChatBtn = document.getElementById("new-chat");
+        const chatListEl = document.getElementById("chat-list");
+        const contextBtn = document.getElementById("context-btn");
+        const contextPanel = document.getElementById("context-panel");
+        const contextInput = document.getElementById("context-input");
+        const uploadContextBtn = document.getElementById("upload-context");
+        const contextStatus = document.getElementById("context-status");
+        const contextFilesList = document.getElementById("context-files");
+
+        const systemPrompt = "You are GPT-5.1, a careful assistant that cites results returned from the DDGS tool when you reference the live web.";
+
+        const createId = () =>
+            typeof crypto !== "undefined" && crypto.randomUUID
+                ? crypto.randomUUID()
+                : `chat-${Date.now()}`;
+
+        const saveConversations = (conversations, activeId) => {
+            localStorage.setItem(
+                STORAGE_KEY,
+                JSON.stringify({ conversations, activeId })
+            );
+        };
+
+        const loadConversations = () => {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) throw new Error("No cache");
+                return JSON.parse(raw);
+            } catch {
+                const fallback = [{ id: createId(), title: "New chat", messages: [] }];
+                saveConversations(fallback, fallback[0].id);
+                return { conversations: fallback, activeId: fallback[0].id };
+            }
+        };
+
+        let { conversations, activeId } = loadConversations();
+
+        const setStatus = (text) => {
+            statusEl.textContent = text;
+        };
+
+        const activeConversation = () =>
+            conversations.find((conv) => conv.id === activeId);
+
+        const updateStorage = () => {
+            saveConversations(conversations, activeId);
+        };
+
+        const truncateTitle = (text) =>
+            text.length > 32 ? `${text.slice(0, 32)}…` : text || "New chat";
+
+        const renderContextFiles = (files = []) => {
+            contextFilesList.innerHTML = "";
+            if (!files.length) {
+                contextStatus.textContent = "No files uploaded.";
+                return;
+            }
+            contextStatus.textContent = `${files.length} file${files.length > 1 ? "s" : ""} ready for grounding.`;
+            files.forEach((file) => {
+                const li = document.createElement("li");
+                li.textContent = file;
+                contextFilesList.appendChild(li);
+            });
+        };
+
+        const fetchContextFiles = async () => {
+            try {
+                const response = await fetch("/api/context");
+                if (!response.ok) {
+                    throw new Error("Failed to fetch context files");
+                }
+                const data = await response.json();
+                renderContextFiles(data.files || []);
+            } catch (error) {
+                contextStatus.textContent = error.message;
+            }
+        };
+
+        const uploadContextFiles = async () => {
+            const files = Array.from(contextInput.files);
+            if (!files.length) {
+                contextStatus.textContent = "Choose at least one text file.";
+                return;
+            }
+            const formData = new FormData();
+            files.forEach((file) => formData.append("files", file));
+            contextStatus.textContent = "Uploading context...";
+            uploadContextBtn.disabled = true;
+            try {
+                const response = await fetch("/api/context", {
+                    method: "POST",
+                    body: formData,
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) {
+                    throw new Error(data.detail || "Upload failed");
+                }
+                renderContextFiles(data.files || []);
+                contextInput.value = "";
+                contextStatus.textContent = "Context ready for your next prompt.";
+            } catch (error) {
+                contextStatus.textContent = error.message;
+            } finally {
+                uploadContextBtn.disabled = false;
+            }
+        };
+
+        const deleteConversation = (id) => {
+            conversations = conversations.filter((conversation) => conversation.id !== id);
+            if (conversations.length === 0) {
+                const fallback = { id: createId(), title: "New chat", messages: [] };
+                conversations = [fallback];
+                activeId = fallback.id;
+            } else if (!conversations.some((conversation) => conversation.id === activeId)) {
+                activeId = conversations[0].id;
+            }
+            renderAll();
+        };
+
+        const renderChatList = () => {
+            chatListEl.innerHTML = "";
+            conversations.forEach((conversation) => {
+                const li = document.createElement("li");
+                li.className = "chat-list-item";
+                if (conversation.id === activeId) {
+                    li.classList.add("active");
+                }
+                li.dataset.id = conversation.id;
+                const meta = document.createElement("div");
+                meta.className = "chat-meta";
+                const dot = document.createElement("span");
+                dot.textContent = "●";
+                dot.style.fontSize = "0.6rem";
+                dot.style.color =
+                    conversation.id === activeId ? "#ffffff" : "#9ca3af";
+                const title = document.createElement("span");
+                title.className = "chat-title";
+                title.textContent = truncateTitle(conversation.title);
+                meta.appendChild(dot);
+                meta.appendChild(title);
+
+                const deleteBtn = document.createElement("button");
+                deleteBtn.className = "delete-chat";
+                deleteBtn.type = "button";
+                deleteBtn.textContent = "×";
+                deleteBtn.addEventListener("click", (event) => {
+                    event.stopPropagation();
+                    deleteConversation(conversation.id);
+                });
+
+                li.appendChild(meta);
+                li.appendChild(deleteBtn);
+                li.addEventListener("click", () => {
+                    activeId = conversation.id;
+                    renderAll();
+                });
+                chatListEl.appendChild(li);
+            });
+        };
+
+        const renderMessages = () => {
+            messagesEl.innerHTML = "";
+            const conversation = activeConversation();
+            if (!conversation || conversation.messages.length === 0) {
+                const placeholder = document.createElement("div");
+                placeholder.className = "placeholder";
+                placeholder.innerHTML = `
+                    <h2>Welcome to GPT-5.1 Studio</h2>
+                    <p>Start chatting and the assistant may invoke live DuckDuckGo search<br/>
+                    when it needs fresh information.</p>
+                `;
+                messagesEl.appendChild(placeholder);
+                return;
+            }
+            conversation.messages.forEach((entry) => {
+                const bubble = document.createElement("div");
+                bubble.className = `message ${entry.role}`;
+                bubble.textContent = entry.content;
+                messagesEl.appendChild(bubble);
+            });
+            messagesEl.scrollTop = messagesEl.scrollHeight;
+        };
+
+        const renderAll = () => {
+            renderChatList();
+            renderMessages();
+            updateStorage();
+        };
+
+        const addConversation = () => {
+            const convo = { id: createId(), title: "New chat", messages: [] };
+            conversations = [convo, ...conversations];
+            activeId = convo.id;
+            renderAll();
+        };
+
+        toggleSidebarBtn.addEventListener("click", () => {
+            sidebar.classList.toggle("collapsed");
+            toggleSidebarBtn.textContent = sidebar.classList.contains("collapsed")
+                ? "⟩"
+                : "⟨";
+        });
+
+        newChatBtn.addEventListener("click", addConversation);
+        contextBtn.addEventListener("click", () => {
+            contextPanel.classList.toggle("open");
+        });
+        uploadContextBtn.addEventListener("click", uploadContextFiles);
+
+        const buildPayload = (conversation) => ({
+            messages: [
+                { role: "system", content: systemPrompt },
+                ...conversation.messages,
+            ],
+            temperature: parseFloat(temperatureInput.value),
+        });
+
+        const postChat = async (payload) => {
+            const response = await fetch("/api/chat", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+            });
+            if (!response.ok) {
+                const error = await response.json().catch(() => ({}));
+                throw new Error(error.detail || "Request failed");
+            }
+            return response.json();
+        };
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const conversation = activeConversation();
+            if (!conversation) {
+                return;
+            }
+            const text = promptEl.value.trim();
+            if (!text) {
+                return;
+            }
+
+            conversation.messages.push({ role: "user", content: text });
+            if (conversation.messages.filter((m) => m.role === "user").length === 1) {
+                conversation.title = truncateTitle(text);
+            }
+
+            promptEl.value = "";
+            renderAll();
+
+            setStatus("Model is thinking…");
+            form.querySelector("button[type='submit']").disabled = true;
+
+            try {
+                const payload = buildPayload(conversation);
+                const data = await postChat(payload);
+                conversation.messages.push({ role: "assistant", content: data.reply });
+                renderAll();
+                setStatus("Ready");
+            } catch (error) {
+                setStatus(error.message);
+            } finally {
+                form.querySelector("button[type='submit']").disabled = false;
+            }
+        });
+
+        temperatureInput.addEventListener("input", () => {
+            tempValue.textContent = temperatureInput.value;
+        });
+
+        fetchContextFiles();
+        renderAll();
+    </script>
+</body>
+</html>
