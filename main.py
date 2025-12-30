@@ -7,6 +7,7 @@ from typing import Literal
 
 from io import BytesIO
 
+import markdown
 from ddgs import DDGS
 from docx import Document
 from fastapi import FastAPI, File, HTTPException, UploadFile
@@ -340,7 +341,10 @@ async def chat(request: ChatRequest):
                     if url:  # Only add if we have a URL
                         sources.append(SourceInfo(title=title.strip(), url=url.strip(), snippet=snippet.strip()))
 
-    return ChatResponse(reply=ai_message.content, sources=sources, context=rag_context)
+    # Convert the AI response to HTML using markdown
+    html_reply = markdown.markdown(ai_message.content, extensions=['extra', 'codehilite'])
+
+    return ChatResponse(reply=html_reply, sources=sources, context=rag_context)
 
 
 def main():

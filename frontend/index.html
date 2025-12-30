@@ -355,6 +355,85 @@
             line-height: 1.4;
             white-space: pre-wrap;
         }
+
+        /* Markdown styling */
+        .message.assistant h1,
+        .message.assistant h2,
+        .message.assistant h3,
+        .message.assistant h4,
+        .message.assistant h5,
+        .message.assistant h6 {
+            margin: 0.8em 0 0.4em 0;
+            font-weight: 600;
+        }
+
+        .message.assistant h1 { font-size: 1.5em; }
+        .message.assistant h2 { font-size: 1.4em; }
+        .message.assistant h3 { font-size: 1.3em; }
+        .message.assistant h4 { font-size: 1.2em; }
+        .message.assistant h5 { font-size: 1.1em; }
+        .message.assistant h6 { font-size: 1em; }
+
+        .message.assistant p {
+            margin: 0.8em 0;
+            line-height: 1.6;
+        }
+
+        .message.assistant ul,
+        .message.assistant ol {
+            margin: 0.8em 0;
+            padding-left: 1.5em;
+        }
+
+        .message.assistant li {
+            margin: 0.3em 0;
+        }
+
+        .message.assistant blockquote {
+            margin: 0.8em 0;
+            padding-left: 1em;
+            border-left: 3px solid #e5e7eb;
+            color: #6b7280;
+            font-style: italic;
+        }
+
+        .message.assistant code {
+            font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+            background-color: #f3f4f6;
+            padding: 0.2em 0.4em;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+
+        .message.assistant pre {
+            background-color: #f3f4f6;
+            padding: 1em;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 0.8em 0;
+        }
+
+        .message.assistant pre code {
+            background: none;
+            padding: 0;
+        }
+
+        .message.assistant strong {
+            font-weight: bold;
+        }
+
+        .message.assistant em {
+            font-style: italic;
+        }
+
+        .message.assistant a {
+            color: #3b82f6;
+            text-decoration: underline;
+        }
+
+        .message.assistant a:hover {
+            color: #1d4ed8;
+        }
         .composer {
             padding: 1.5rem 2rem 2rem;
             border-top: 1px solid #e2e8f0;
