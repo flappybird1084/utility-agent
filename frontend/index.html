@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,12 +11,16 @@
             color: #111827;
             background: #f5f5f5;
         }
+
         * {
             box-sizing: border-box;
         }
-        html, body {
+
+        html,
+        body {
             height: 100%;
         }
+
         body {
             margin: 0;
             height: 100%;
@@ -23,10 +28,12 @@
             color: #111827;
             overflow: hidden;
         }
+
         .app-shell {
             display: flex;
             height: 100vh;
         }
+
         .sidebar {
             width: 280px;
             background: #ffffff;
@@ -39,9 +46,11 @@
             height: 100vh;
             overflow-y: auto;
         }
+
         .sidebar.collapsed {
             width: 72px;
         }
+
         .sidebar-header {
             display: flex;
             align-items: center;
@@ -49,11 +58,13 @@
             padding: 1rem 1.25rem;
             border-bottom: 1px solid #e5e7eb;
         }
+
         .sidebar h2 {
             font-size: 1rem;
             margin: 0;
             white-space: nowrap;
         }
+
         .toggle-sidebar {
             border: none;
             background: #f3f4f6;
@@ -63,11 +74,13 @@
             cursor: pointer;
             font-size: 1rem;
         }
+
         .sidebar.collapsed h2,
         .sidebar.collapsed .new-chat span,
         .sidebar.collapsed #chat-list span {
             display: none;
         }
+
         .new-chat,
         .context-btn {
             margin: 1rem;
@@ -81,10 +94,12 @@
             font-weight: 600;
             cursor: pointer;
         }
+
         .new-chat:hover,
         .context-btn:hover {
             border-color: #94a3b8;
         }
+
         .context-panel {
             margin: 0 1rem 1rem;
             padding: 1rem;
@@ -95,20 +110,24 @@
             gap: 0.8rem;
             background: #f9fafb;
         }
+
         .context-panel.open {
             display: flex;
         }
+
         .context-panel p {
             margin: 0;
             color: #6b7280;
             font-size: 0.9rem;
         }
+
         .context-panel input[type="file"] {
             border: 1px dashed #cbd5f5;
             border-radius: 10px;
             padding: 0.5rem;
             background: #fff;
         }
+
         .context-panel button {
             border: none;
             border-radius: 8px;
@@ -118,10 +137,12 @@
             font-weight: 600;
             cursor: pointer;
         }
+
         .context-status {
             font-size: 0.85rem;
             color: #6b7280;
         }
+
         .context-files {
             list-style: none;
             margin: 0;
@@ -130,6 +151,7 @@
             flex-direction: column;
             gap: 0.4rem;
         }
+
         .context-files li {
             font-size: 0.85rem;
             color: #111827;
@@ -138,6 +160,50 @@
             padding: 0.4rem 0.6rem;
             border: 1px solid #e5e7eb;
         }
+
+        .settings-panel {
+            margin: 0 1rem 1rem;
+            padding: 1rem;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            display: none;
+            flex-direction: column;
+            gap: 0.8rem;
+            background: #f9fafb;
+        }
+
+        .settings-panel.open {
+            display: flex;
+        }
+
+        .settings-panel h3 {
+            margin: 0 0 0.8rem 0;
+            font-size: 1rem;
+            color: #111827;
+        }
+
+        .setting-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+        }
+
+        .setting-item label {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: #374151;
+        }
+
+        .setting-item input[type="range"] {
+            width: 100%;
+        }
+
+        .setting-value {
+            font-size: 0.9rem;
+            color: #4b5563;
+            text-align: right;
+        }
+
         #chat-list {
             list-style: none;
             margin: 0;
@@ -145,6 +211,7 @@
             flex: 1;
             overflow-y: auto;
         }
+
         .chat-list-item {
             display: flex;
             align-items: center;
@@ -154,24 +221,29 @@
             border-radius: 10px;
             cursor: pointer;
         }
+
         .chat-list-item.active {
             background: #111827;
             color: #ffffff;
         }
+
         .chat-list-item:hover {
             background: #e5e7eb;
         }
+
         .chat-meta {
             display: flex;
             align-items: center;
             gap: 0.5rem;
             min-width: 0;
         }
+
         .chat-title {
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
         }
+
         .delete-chat {
             border: none;
             background: transparent;
@@ -180,10 +252,12 @@
             cursor: pointer;
             opacity: 0.6;
         }
+
         .delete-chat:hover {
             opacity: 1;
             color: #dc2626;
         }
+
         .chat-panel {
             flex: 1;
             display: flex;
@@ -191,6 +265,7 @@
             height: 100vh;
             background: #f8fafc;
         }
+
         .chat-header {
             padding: 1.5rem 2rem;
             border-bottom: 1px solid #e2e8f0;
@@ -198,20 +273,24 @@
             justify-content: space-between;
             align-items: center;
         }
+
         .chat-header h1 {
             margin: 0;
             font-size: 1.5rem;
         }
+
         .chat-header p {
             margin: 0.2rem 0 0;
             color: #6b7280;
         }
+
         .status-pill {
             padding: 0.4rem 0.9rem;
             border-radius: 999px;
             background: #e5e7eb;
             font-size: 0.85rem;
         }
+
         .messages {
             flex: 1;
             padding: 2rem;
@@ -220,12 +299,14 @@
             flex-direction: column;
             gap: 1rem;
         }
+
         .placeholder {
             text-align: center;
             color: #94a3b8;
             margin-top: 4rem;
             line-height: 1.5;
         }
+
         .message {
             max-width: 70%;
             padding: 1rem 1.25rem;
@@ -233,11 +314,13 @@
             line-height: 1.6;
             white-space: pre-wrap;
         }
+
         .message.user {
             align-self: flex-end;
             background: #111827;
             color: #ffffff;
         }
+
         .message.assistant {
             align-self: flex-start;
             background: #ffffff;
@@ -367,12 +450,29 @@
             font-weight: 600;
         }
 
-        .message.assistant h1 { font-size: 1.5em; }
-        .message.assistant h2 { font-size: 1.4em; }
-        .message.assistant h3 { font-size: 1.3em; }
-        .message.assistant h4 { font-size: 1.2em; }
-        .message.assistant h5 { font-size: 1.1em; }
-        .message.assistant h6 { font-size: 1em; }
+        .message.assistant h1 {
+            font-size: 1.5em;
+        }
+
+        .message.assistant h2 {
+            font-size: 1.4em;
+        }
+
+        .message.assistant h3 {
+            font-size: 1.3em;
+        }
+
+        .message.assistant h4 {
+            font-size: 1.2em;
+        }
+
+        .message.assistant h5 {
+            font-size: 1.1em;
+        }
+
+        .message.assistant h6 {
+            font-size: 1em;
+        }
 
         .message.assistant p {
             margin: 0.8em 0;
@@ -434,6 +534,7 @@
         .message.assistant a:hover {
             color: #1d4ed8;
         }
+
         .composer {
             padding: 1.5rem 2rem 2rem;
             border-top: 1px solid #e2e8f0;
@@ -444,6 +545,7 @@
             bottom: 0;
             background: #f8fafc;
         }
+
         textarea {
             width: 100%;
             min-height: 120px;
@@ -455,9 +557,11 @@
             background: #ffffff;
             color: inherit;
         }
+
         textarea:focus {
             outline: 2px solid #94a3b8;
         }
+
         .composer-footer {
             display: flex;
             align-items: center;
@@ -465,15 +569,18 @@
             gap: 1rem;
             flex-wrap: wrap;
         }
+
         .temp-control {
             display: flex;
             align-items: center;
             gap: 0.5rem;
             color: #6b7280;
         }
+
         input[type="range"] {
             width: 200px;
         }
+
         button[type="submit"] {
             border: none;
             border-radius: 999px;
@@ -484,14 +591,17 @@
             background: #111827;
             color: #ffffff;
         }
+
         button[type="submit"]:disabled {
             opacity: 0.5;
             cursor: not-allowed;
         }
+
         @media (max-width: 900px) {
             .app-shell {
                 flex-direction: column;
             }
+
             .sidebar {
                 width: 100%;
                 border-right: none;
@@ -499,18 +609,22 @@
                 height: auto;
                 position: static;
             }
+
             .sidebar.collapsed {
                 width: 100%;
             }
+
             body {
                 overflow: auto;
             }
+
             .chat-panel {
                 height: auto;
             }
         }
     </style>
 </head>
+
 <body>
     <div class="app-shell">
         <aside class="sidebar" id="sidebar">
@@ -526,10 +640,27 @@
             </button>
             <div class="context-panel" id="context-panel">
                 <p>Upload text files to ground GPT-5.1 with your own knowledge.</p>
-                <input type="file" id="context-input" multiple accept=".txt,.md,.mdx,.csv,.json,.py,.js,.ts,.rst,.docx" />
+                <input type="file" id="context-input" multiple
+                    accept=".txt,.md,.mdx,.csv,.json,.py,.js,.ts,.rst,.docx" />
                 <button type="button" id="upload-context">Upload files</button>
                 <div class="context-status" id="context-status">No files uploaded.</div>
                 <ul class="context-files" id="context-files"></ul>
+            </div>
+            <button class="context-btn" id="settings-btn">
+                <span>⚙️ Settings</span>
+            </button>
+            <div class="settings-panel" id="settings-panel">
+                <h3>Settings</h3>
+                <div class="setting-item">
+                    <label for="rag-topk">RAG Top-K Results:</label>
+                    <input type="range" id="rag-topk" min="1" max="10" value="3">
+                    <div class="setting-value" id="rag-topk-value">3</div>
+                </div>
+                <div class="setting-item">
+                    <label for="web-search-results">Web Search Results:</label>
+                    <input type="range" id="web-search-results" min="1" max="10" value="4">
+                    <div class="setting-value" id="web-search-results-value">4</div>
+                </div>
             </div>
             <ul id="chat-list"></ul>
         </aside>
@@ -578,6 +709,12 @@
         const uploadContextBtn = document.getElementById("upload-context");
         const contextStatus = document.getElementById("context-status");
         const contextFilesList = document.getElementById("context-files");
+        const settingsBtn = document.getElementById("settings-btn");
+        const settingsPanel = document.getElementById("settings-panel");
+        const ragTopKInput = document.getElementById("rag-topk");
+        const ragTopKValue = document.getElementById("rag-topk-value");
+        const webSearchResultsInput = document.getElementById("web-search-results");
+        const webSearchResultsValue = document.getElementById("web-search-results-value");
 
         const systemPrompt = "You are GPT-5.1, a careful assistant that cites results returned from the DDGS tool when you reference the live web.";
 
@@ -589,7 +726,7 @@
         const saveConversations = (conversations, activeId) => {
             localStorage.setItem(
                 STORAGE_KEY,
-                JSON.stringify({ conversations, activeId })
+                JSON.stringify({conversations, activeId})
             );
         };
 
@@ -599,13 +736,13 @@
                 if (!raw) throw new Error("No cache");
                 return JSON.parse(raw);
             } catch {
-                const fallback = [{ id: createId(), title: "New chat", messages: [] }];
+                const fallback = [{id: createId(), title: "New chat", messages: []}];
                 saveConversations(fallback, fallback[0].id);
-                return { conversations: fallback, activeId: fallback[0].id };
+                return {conversations: fallback, activeId: fallback[0].id};
             }
         };
 
-        let { conversations, activeId } = loadConversations();
+        let {conversations, activeId} = loadConversations();
 
         const setStatus = (text) => {
             statusEl.textContent = text;
@@ -680,7 +817,7 @@
         const deleteConversation = (id) => {
             conversations = conversations.filter((conversation) => conversation.id !== id);
             if (conversations.length === 0) {
-                const fallback = { id: createId(), title: "New chat", messages: [] };
+                const fallback = {id: createId(), title: "New chat", messages: []};
                 conversations = [fallback];
                 activeId = fallback.id;
             } else if (!conversations.some((conversation) => conversation.id === activeId)) {
@@ -847,7 +984,7 @@
         };
 
         const addConversation = () => {
-            const convo = { id: createId(), title: "New chat", messages: [] };
+            const convo = {id: createId(), title: "New chat", messages: []};
             conversations = [convo, ...conversations];
             activeId = convo.id;
             renderAll();
@@ -864,20 +1001,25 @@
         contextBtn.addEventListener("click", () => {
             contextPanel.classList.toggle("open");
         });
+        settingsBtn.addEventListener("click", () => {
+            settingsPanel.classList.toggle("open");
+        });
         uploadContextBtn.addEventListener("click", uploadContextFiles);
 
         const buildPayload = (conversation) => ({
             messages: [
-                { role: "system", content: systemPrompt },
+                {role: "system", content: systemPrompt},
                 ...conversation.messages,
             ],
             temperature: parseFloat(temperatureInput.value),
+            rag_top_k: parseInt(ragTopKInput.value),
+            web_search_results: parseInt(webSearchResultsInput.value),
         });
 
         const postChat = async (payload) => {
             const response = await fetch("/api/chat", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: {"Content-Type": "application/json"},
                 body: JSON.stringify(payload),
             });
             if (!response.ok) {
@@ -898,7 +1040,7 @@
                 return;
             }
 
-            conversation.messages.push({ role: "user", content: text });
+            conversation.messages.push({role: "user", content: text});
             if (conversation.messages.filter((m) => m.role === "user").length === 1) {
                 conversation.title = truncateTitle(text);
             }
@@ -931,8 +1073,18 @@
             tempValue.textContent = temperatureInput.value;
         });
 
+        // Update displayed values for settings
+        ragTopKInput.addEventListener("input", () => {
+            ragTopKValue.textContent = ragTopKInput.value;
+        });
+
+        webSearchResultsInput.addEventListener("input", () => {
+            webSearchResultsValue.textContent = webSearchResultsInput.value;
+        });
+
         fetchContextFiles();
         renderAll();
     </script>
 </body>
+
 </html>

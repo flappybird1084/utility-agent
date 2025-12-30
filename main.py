@@ -53,6 +53,12 @@ class ChatRequest(BaseModel):
     temperature: float | None = Field(
         default=None, ge=0.0, le=2.0, description="Optional override per request"
     )
+    rag_top_k: int = Field(
+        default=3, ge=1, le=10, description="Number of RAG context results to retrieve"
+    )
+    web_search_results: int = Field(
+        default=4, ge=1, le=10, description="Number of web search results to retrieve"
+    )
 
 
 class SourceInfo(BaseModel):
@@ -105,7 +111,9 @@ def _run_ddgs_search(query: str, max_results: int, region: str = "wt-wt") -> lis
 @tool("ddgs_web_search")
 def ddgs_search_tool(query: str, max_results: int = 4) -> str:
     """Use DuckDuckGo to fetch up-to-date web results. Provide a detailed query."""
-    max_results = max(1, min(int(max_results), 8))
+    max_results = max(
+        1, min(int(max_results), 10)
+    )  # Updated max to 10 based on new field constraint
     rows = _run_ddgs_search(query=query, max_results=max_results, region="wt-wt")
     if not rows:
         return "No DuckDuckGo results found."
@@ -120,7 +128,6 @@ def ddgs_search_tool(query: str, max_results: int = 4) -> str:
 
 
 DDGS_SEARCH_TOOL = ddgs_search_tool
-TOOLS_BY_NAME = {DDGS_SEARCH_TOOL.name: DDGS_SEARCH_TOOL}
 
 
 def _read_uploaded_text(uploaded: UploadFile, raw_bytes: bytes) -> str:
@@ -136,7 +143,8 @@ def _read_uploaded_text(uploaded: UploadFile, raw_bytes: bytes) -> str:
             text = "\n".join(paragraph.text for paragraph in document.paragraphs)
         except Exception as exc:
             raise HTTPException(
-                status_code=400, detail=f"{uploaded.filename} could not be parsed as DOCX."
+                status_code=400,
+                detail=f"{uploaded.filename} could not be parsed as DOCX.",
             ) from exc
     else:
         try:
@@ -144,7 +152,9 @@ def _read_uploaded_text(uploaded: UploadFile, raw_bytes: bytes) -> str:
         except UnicodeDecodeError as exc:
             raise HTTPException(
                 status_code=400,
-                detail=f"{uploaded.filename} is not UTF-8 text. Convert it before uploading.",
+                detail=f"{
+                    uploaded.filename
+                } is not UTF-8 text. Convert it before uploading.",
             ) from exc
 
     return text
@@ -163,12 +173,12 @@ def _ingest_documents(docs):
         VECTOR_STORE.add_documents(docs)
 
 
-def _build_context_snippet(query: str) -> str | None:
+def _build_context_snippet(query: str, top_k: int = 3) -> str | None:
     """Retrieve relevant uploaded context for the latest user query."""
     if VECTOR_STORE is None or not query.strip():
         return None
 
-    retriever = VECTOR_STORE.as_retriever(search_kwargs={"k": 3})
+    retriever = VECTOR_STORE.as_retriever(search_kwargs={"k": top_k})
     docs = retriever.invoke(query)
     if not docs:
         return None
@@ -249,7 +259,35 @@ async def chat(request: ChatRequest):
 
     temperature = request.temperature or DEFAULT_TEMPERATURE
     chat_model = ChatOpenAI(model="gpt-5.1", temperature=temperature)
-    llm_with_tools = chat_model.bind_tools([DDGS_SEARCH_TOOL])
+
+    # Create a custom search tool that uses the request parameters
+    def create_search_tool_with_params(web_search_results):
+        @tool("ddgs_web_search_with_params")
+        def search_tool(query: str, max_results: int = 4) -> str:
+            """Use DuckDuckGo to fetch up-to-date web results. Provide a detailed query."""
+            # Use the request's web_search_results value
+            actual_max_results = max(1, min(int(web_search_results), 10))
+            rows = _run_ddgs_search(
+                query=query, max_results=actual_max_results, region="wt-wt"
+            )
+            if not rows:
+                return "No DuckDuckGo results found."
+
+            chunks = []
+            for idx, item in enumerate(rows[:actual_max_results], start=1):
+                title = item.get("title") or "Untitled result"
+                url = item.get("href") or item.get("url") or "Unknown URL"
+                snippet = (
+                    item.get("body") or item.get("snippet") or "No summary provided."
+                )
+                chunks.append(f"{idx}. {title}\nURL: {url}\nSummary: {snippet}")
+            return "\n\n".join(chunks)
+
+        return search_tool
+
+    # Create the tool with the current request's parameters
+    search_tool_with_params = create_search_tool_with_params(request.web_search_results)
+    llm_with_tools = chat_model.bind_tools([search_tool_with_params])
     messages = _to_langchain_messages(request.messages)
 
     # Capture RAG context before adding it to messages
@@ -259,7 +297,7 @@ async def chat(request: ChatRequest):
     )
     if last_user:
         context_snippet = await asyncio.to_thread(
-            _build_context_snippet, last_user.content
+            _build_context_snippet, last_user.content, request.rag_top_k
         )
         if context_snippet:
             # Extract context information for the response
@@ -277,7 +315,9 @@ async def chat(request: ChatRequest):
                             content_start = filename_end + 2  # Skip ") "
                             content = part[content_start:].strip()
 
-                            rag_context.append(ContextInfo(filename=filename, content=content))
+                            rag_context.append(
+                                ContextInfo(filename=filename, content=content)
+                            )
 
             messages.append(SystemMessage(content=context_snippet))
 
@@ -294,16 +334,11 @@ async def chat(request: ChatRequest):
             tool_messages: list[ToolMessage] = []
 
             for call in ai_message.tool_calls:
-                tool = TOOLS_BY_NAME.get(call["name"])
-                if not tool:
-                    continue
-
-                tool_args = call.get("args", {})
-                tool_result = await asyncio.to_thread(tool.invoke, tool_args)
-
-                # Extract source information if this is a DDGS search
-                if tool.name == DDGS_SEARCH_TOOL.name:
-                    all_tool_results.append(tool_result)
+                # Use the tool with the request parameters
+                tool_result = await asyncio.to_thread(
+                    search_tool_with_params.invoke, call.get("args", {})
+                )
+                all_tool_results.append(tool_result)
 
                 tool_messages.append(
                     ToolMessage(content=str(tool_result), tool_call_id=call["id"])
@@ -320,29 +355,55 @@ async def chat(request: ChatRequest):
     sources = []
     for result in all_tool_results:
         # Parse the result to extract source information
-        lines = result.split('\n\n')
+        lines = result.split("\n\n")
         for line in lines:
-            if line.strip().startswith(('1.', '2.', '3.', '4.', '5.', '6.', '7.', '8.')):
+            if line.strip().startswith(
+                ("1.", "2.", "3.", "4.", "5.", "6.", "7.", "8.", "9.", "10.")
+            ):
                 # Extract title, URL, and snippet from the result format
-                parts = line.split('\n')
+                parts = line.split("\n")
                 if len(parts) >= 3:
                     # Format: "1. Title\nURL: http://example.com\nSummary: Some text"
                     title_part = parts[0]
-                    url_part = parts[1] if parts[1].startswith('URL:') else None
-                    snippet_part = parts[2] if len(parts) > 2 and parts[2].startswith('Summary:') else None
+                    url_part = parts[1] if parts[1].startswith("URL:") else None
+                    snippet_part = (
+                        parts[2]
+                        if len(parts) > 2 and parts[2].startswith("Summary:")
+                        else None
+                    )
 
                     # Extract just the title without the number
-                    title = title_part.split('. ', 1)[1] if '. ' in title_part else title_part
+                    title = (
+                        title_part.split(". ", 1)[1]
+                        if ". " in title_part
+                        else title_part
+                    )
                     # Extract URL without "URL: " prefix
-                    url = url_part.split('URL: ', 1)[1] if url_part and 'URL: ' in url_part else ""
+                    url = (
+                        url_part.split("URL: ", 1)[1]
+                        if url_part and "URL: " in url_part
+                        else ""
+                    )
                     # Extract snippet without "Summary: " prefix
-                    snippet = snippet_part.split('Summary: ', 1)[1] if snippet_part and 'Summary: ' in snippet_part else ""
+                    snippet = (
+                        snippet_part.split("Summary: ", 1)[1]
+                        if snippet_part and "Summary: " in snippet_part
+                        else ""
+                    )
 
                     if url:  # Only add if we have a URL
-                        sources.append(SourceInfo(title=title.strip(), url=url.strip(), snippet=snippet.strip()))
+                        sources.append(
+                            SourceInfo(
+                                title=title.strip(),
+                                url=url.strip(),
+                                snippet=snippet.strip(),
+                            )
+                        )
 
     # Convert the AI response to HTML using markdown
-    html_reply = markdown.markdown(ai_message.content, extensions=['extra', 'codehilite'])
+    html_reply = markdown.markdown(
+        ai_message.content, extensions=["extra", "codehilite"]
+    )
 
     return ChatResponse(reply=html_reply, sources=sources, context=rag_context)
 
