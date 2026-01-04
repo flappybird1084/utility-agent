@@ -20,7 +20,7 @@ from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from pydantic import BaseModel, Field, model_validator
 
-app = FastAPI(title="GPT-5.1 Chat Playground")
+app = FastAPI(title="Utility Agent System")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],

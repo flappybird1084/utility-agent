@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>GPT-5.1 Studio</title>
+    <title>Utility Agent System</title>
     <style>
         :root {
             font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -639,7 +639,7 @@
                 <span>📎 Context</span>
             </button>
             <div class="context-panel" id="context-panel">
-                <p>Upload text files to ground GPT-5.1 with your own knowledge.</p>
+                <p>Upload text files to ground Utility Agent System with your own knowledge.</p>
                 <input type="file" id="context-input" multiple
                     accept=".txt,.md,.mdx,.csv,.json,.py,.js,.ts,.rst,.docx" />
                 <button type="button" id="upload-context">Upload files</button>
@@ -668,7 +668,7 @@
         <main class="chat-panel">
             <header class="chat-header">
                 <div>
-                    <h1>GPT-5.1 Studio</h1>
+                    <h1>Utility Agent System</h1>
                     <p>LangChain agent with DuckDuckGo search tool</p>
                 </div>
                 <div class="status-pill" id="status">Ready</div>
@@ -691,7 +691,7 @@
     </div>
 
     <script>
-        const STORAGE_KEY = "gpt51-conversations";
+        const STORAGE_KEY = "utility-agent-system-conversations";
 
         const statusEl = document.getElementById("status");
         const messagesEl = document.getElementById("messages");
@@ -716,7 +716,7 @@
         const webSearchResultsInput = document.getElementById("web-search-results");
         const webSearchResultsValue = document.getElementById("web-search-results-value");
 
-        const systemPrompt = "You are GPT-5.1, a careful assistant that cites results returned from the DDGS tool when you reference the live web.";
+        const systemPrompt = "You are Utility Agent System, a careful assistant that cites results returned from the DDGS tool when you reference the live web.";
 
         const createId = () =>
             typeof crypto !== "undefined" && crypto.randomUUID
@@ -874,7 +874,7 @@
                 const placeholder = document.createElement("div");
                 placeholder.className = "placeholder";
                 placeholder.innerHTML = `
-                    <h2>Welcome to GPT-5.1 Studio</h2>
+                    <h2>Welcome to Utility Agent System</h2>
                     <p>Start chatting and the assistant may invoke live DuckDuckGo search<br/>
                     when it needs fresh information.</p>
                 `;
